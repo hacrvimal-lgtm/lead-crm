@@ -1,6 +1,7 @@
 import { FounderHero } from '@/components/landing/FounderHero';
 import { Header } from '@/components/landing/Header';
 import { LeadForm } from '@/components/landing/LeadForm';
+import { MarqueeBar } from '@/components/landing/MarqueeBar';
 import { TrustProofGrid } from '@/components/landing/TrustProofGrid';
 import { VideoEmbed } from '@/components/landing/VideoEmbed';
 import { fetchPublicSettings, fetchReviews } from '@/lib/data';
@@ -21,6 +22,8 @@ export default async function HomePage() {
 
       <main className="flex-1">
         <FounderHero founderImageUrl={settings.founder_image_url} />
+
+        <MarqueeBar />
 
         {showVideoAbove && <VideoEmbed youtubeUrl={settings.youtube_video_url} />}
 

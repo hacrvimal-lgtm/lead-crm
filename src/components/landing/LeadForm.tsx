@@ -240,53 +240,50 @@ export function LeadForm() {
       {/* Landing Page Qualification Trigger Card */}
       <section id="apply-form" className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
         {thankYou ? (
-          <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-700">
-                <CheckCircle2 className="h-6 w-6" />
-              </div>
-              <div>
-                <span className="text-xs font-semibold tracking-wider text-[#B91C1C] uppercase">
-                  Application Recorded
-                </span>
-                <h2 className="mt-1 text-xl font-bold text-[#111315] sm:text-2xl">
-                  Thank You, {name.trim()}
-                </h2>
-              </div>
-            </div>
-
-            <div className="mt-5 rounded-lg border border-gray-200 bg-[#F4F5F7] p-4 sm:p-5">
-              <p className="text-sm leading-relaxed font-medium text-[#111315] sm:text-base">
-                {thankYou.thankYouMessage}
+          !thankYou.isPaid ? (
+            <div className="rounded-xl border border-gray-200 bg-white p-6 text-center shadow-sm sm:p-8">
+              <p className="text-base font-bold text-[#111315] sm:text-lg">
+                Limited learning only
               </p>
             </div>
+          ) : (
+            <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-700">
+                  <CheckCircle2 className="h-6 w-6" />
+                </div>
+                <div>
+                  <span className="text-xs font-semibold tracking-wider text-[#B91C1C] uppercase">
+                    Application Recorded
+                  </span>
+                  <h2 className="mt-1 text-xl font-bold text-[#111315] sm:text-2xl">
+                    Thank You, {name.trim()}
+                  </h2>
+                </div>
+              </div>
 
-            <div className="mt-6">
-              {thankYou.isPaid && thankYou.whatsappUrl ? (
-                <a
-                  href={thankYou.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#991B1B]"
-                >
-                  <MessageSquare className="h-4 w-4" />
-                  Confirm Strategy Call on WhatsApp
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              ) : (
-                <a
-                  href={thankYou.hackerHubLink || 'https://chat.whatsapp.com/'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#111315] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#1E2226]"
-                >
-                  <ShieldCheck className="h-4 w-4 text-[#B91C1C]" />
-                  Join Hacker Hub Community
-                  <ExternalLink className="h-4 w-4" />
-                </a>
+              <div className="mt-5 rounded-lg border border-gray-200 bg-[#F4F5F7] p-4 sm:p-5">
+                <p className="text-sm leading-relaxed font-medium text-[#111315] sm:text-base">
+                  {thankYou.thankYouMessage}
+                </p>
+              </div>
+
+              {thankYou.whatsappUrl && (
+                <div className="mt-6">
+                  <a
+                    href={thankYou.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#991B1B]"
+                  >
+                    <MessageSquare className="h-4 w-4" />
+                    Confirm Strategy Call on WhatsApp
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                </div>
               )}
             </div>
-          </div>
+          )
         ) : (
           <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
             <div className="bg-[#111315] px-6 py-6 text-white sm:px-8 sm:py-7">
@@ -310,8 +307,7 @@ export function LeadForm() {
                   }}
                   className="inline-flex items-center gap-2 rounded-lg bg-[#B91C1C] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#991B1B] active:scale-[0.99] sm:text-base"
                 >
-                  Start Qualification Assessment
-                  <ArrowRight className="h-4 w-4" />
+                  Apply Now
                 </button>
                 <span className="text-xs text-gray-400">
                   Takes less than 1 minute · Step-by-step guided check
@@ -360,51 +356,51 @@ export function LeadForm() {
             {/* Modal Body */}
             <div className="p-5 sm:p-7">
               {thankYou ? (
-                <div key="thank-you" className="animate-pop-in space-y-5">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-700">
-                      <CheckCircle2 className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-semibold tracking-wider text-[#B91C1C] uppercase">
-                        Qualification Complete
-                      </span>
-                      <h3 id="popup-step-title" className="mt-1 text-xl font-bold text-[#111315]">
-                        Thank You, {name.trim()}
-                      </h3>
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-gray-200 bg-[#F4F5F7] p-4">
-                    <p className="text-sm leading-relaxed font-medium text-[#111315]">
-                      {thankYou.thankYouMessage}
+                !thankYou.isPaid ? (
+                  <div key="thank-you-free" className="animate-pop-in py-4 text-center">
+                    <p
+                      id="popup-step-title"
+                      className="text-base font-bold text-[#111315] sm:text-lg"
+                    >
+                      Limited learning only
                     </p>
                   </div>
+                ) : (
+                  <div key="thank-you" className="animate-pop-in space-y-5">
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-700">
+                        <CheckCircle2 className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <span className="text-xs font-semibold tracking-wider text-[#B91C1C] uppercase">
+                          Qualification Complete
+                        </span>
+                        <h3 id="popup-step-title" className="mt-1 text-xl font-bold text-[#111315]">
+                          Thank You, {name.trim()}
+                        </h3>
+                      </div>
+                    </div>
 
-                  {thankYou.isPaid && thankYou.whatsappUrl ? (
-                    <a
-                      href={thankYou.whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#991B1B]"
-                    >
-                      <MessageSquare className="h-4 w-4" />
-                      Confirm Strategy Call on WhatsApp
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  ) : (
-                    <a
-                      href={thankYou.hackerHubLink || 'https://chat.whatsapp.com/'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#111315] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#1E2226]"
-                    >
-                      <ShieldCheck className="h-4 w-4 text-[#B91C1C]" />
-                      Join Hacker Hub Community
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  )}
-                </div>
+                    <div className="rounded-lg border border-gray-200 bg-[#F4F5F7] p-4">
+                      <p className="text-sm leading-relaxed font-medium text-[#111315]">
+                        {thankYou.thankYouMessage}
+                      </p>
+                    </div>
+
+                    {thankYou.whatsappUrl && (
+                      <a
+                        href={thankYou.whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#991B1B]"
+                      >
+                        <MessageSquare className="h-4 w-4" />
+                        Confirm Strategy Call on WhatsApp
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                  </div>
+                )
               ) : (
                 <form
                   onSubmit={(e) => {
