@@ -172,3 +172,6 @@ CREATE POLICY "Allow update settings"
   ON public.settings FOR UPDATE
   USING (id = 1)
   WITH CHECK (id = 1);
+
+-- Refresh PostgREST schema cache immediately
+NOTIFY pgrst, 'reload schema';

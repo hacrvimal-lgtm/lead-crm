@@ -56,6 +56,7 @@ export function AdminDashboard({
   const [liveStatus, setLiveStatus] = useState<'connected' | 'demo' | 'connecting'>(
     supabaseConfigured ? 'connecting' : 'demo'
   );
+  const [schemaMissing, setSchemaMissing] = useState(false);
 
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
@@ -87,6 +88,7 @@ export function AdminDashboard({
       ]);
 
       if (leadsData.leads) setLeads(leadsData.leads);
+      setSchemaMissing(Boolean(leadsData.schemaMissing));
       if (reviewsData.reviews) setReviews(reviewsData.reviews);
       if (settingsData.settings) setSettings(settingsData.settings);
     } finally {
@@ -326,6 +328,16 @@ export function AdminDashboard({
         </header>
 
         <main className="mx-auto max-w-7xl p-4 sm:p-6">
+          {schemaMissing && (
+            <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 sm:text-sm">
+              <strong className="font-bold">Supabase Tables Not Initialized Yet:</strong>{' '}
+              Run <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono">supabase/schema.sql</code> in your Supabase{' '}
+              <strong>SQL Editor → New Query</strong> to create <code className="font-mono">leads</code>,{' '}
+              <code className="font-mono">settings</code>, <code className="font-mono">reviews</code>, and the{' '}
+              <code className="font-mono">assets</code> bucket, then click Refresh.
+            </div>
+          )}
+
           {activeTab === 'overview' && (
             <OverviewTab leads={leads} settings={settings} />
           )}

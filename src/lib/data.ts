@@ -9,6 +9,17 @@ import {
   type ReviewItem,
 } from './types';
 
+function isMissingTableError(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('schema cache') ||
+    lower.includes('does not exist') ||
+    lower.includes('could not find the table') ||
+    lower.includes('pgrst205') ||
+    lower.includes('42p01')
+  );
+}
+
 export function sanitizePublicSettings(settings: GlobalSettings): PublicSettings {
   const { admin_pin: _omitted, ...publicOnly } = settings;
   return publicOnly;
@@ -29,6 +40,10 @@ export async function fetchAdminSettings(): Promise<GlobalSettings> {
     .maybeSingle();
 
   if (error) {
+    if (isMissingTableError(error.message)) {
+      console.warn('Supabase `settings` table not found yet; using default admin settings.');
+      return { ...DEFAULT_ADMIN_SETTINGS };
+    }
     throw new Error(`Failed to load settings: ${error.message}`);
   }
 
@@ -84,21 +99,26 @@ export async function fetchReviews(): Promise<ReviewItem[]> {
     .order('created_at', { ascending: false });
 
   if (error) {
+    if (isMissingTableError(error.message)) {
+      console.warn('Supabase `reviews` table not found yet; returning empty reviews list.');
+      return [];
+    }
     throw new Error(`Failed to load reviews: ${error.message}`);
   }
 
   return (data ?? []) as ReviewItem[];
 }
 
-export async function fetchLeads(): Promise<Lead[]> {
+export async function fetchLeads(): Promise<{ leads: Lead[]; schemaMissing: boolean }> {
   if (!isSupabaseConfigured()) {
-    return [...getDemoStore().leads].sort(
+    const leads = [...getDemoStore().leads].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
+    return { leads, schemaMissing: false };
   }
 
   const supabase = getServerSupabaseClient();
-  if (!supabase) return [];
+  if (!supabase) return { leads: [], schemaMissing: false };
 
   const { data, error } = await supabase
     .from('leads')
@@ -106,11 +126,17 @@ export async function fetchLeads(): Promise<Lead[]> {
     .order('created_at', { ascending: false });
 
   if (error) {
+    if (isMissingTableError(error.message)) {
+      console.warn('Supabase `leads` table not found yet.');
+      return { leads: [], schemaMissing: true };
+    }
     throw new Error(`Failed to load leads: ${error.message}`);
   }
 
-  return ((data ?? []) as Lead[]).map((lead) => ({
+  const leads = ((data ?? []) as Lead[]).map((lead) => ({
     ...lead,
     paid_amount: Number(lead.paid_amount ?? 0),
   }));
+
+  return { leads, schemaMissing: false };
 }

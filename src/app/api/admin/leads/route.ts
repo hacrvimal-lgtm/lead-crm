@@ -13,8 +13,8 @@ export async function GET() {
   }
 
   try {
-    const leads = await fetchLeads();
-    return NextResponse.json({ leads });
+    const { leads, schemaMissing } = await fetchLeads();
+    return NextResponse.json({ leads, schemaMissing });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to load leads';
     return NextResponse.json({ error: message }, { status: 500 });
