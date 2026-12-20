@@ -92,18 +92,27 @@ INSERT INTO storage.buckets (id, name, public)
 VALUES ('assets', 'assets', true)
 ON CONFLICT (id) DO UPDATE SET public = true;
 
--- Public read access for assets bucket
+-- Public read/upload/delete policies for assets bucket
+-- (Allows Next.js server routes using either SUPABASE_SERVICE_ROLE_KEY or publishable key)
 DROP POLICY IF EXISTS "Public read assets" ON storage.objects;
 CREATE POLICY "Public read assets"
   ON storage.objects FOR SELECT
   USING (bucket_id = 'assets');
 
--- Note: Uploads/deletes to `assets` are performed by Next.js server routes
--- using SUPABASE_SERVICE_ROLE_KEY (which bypasses RLS safely).
--- If you choose not to configure SUPABASE_SERVICE_ROLE_KEY, uncomment below
--- ONLY for local prototyping:
--- CREATE POLICY "Anon upload assets" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'assets');
--- CREATE POLICY "Anon delete assets" ON storage.objects FOR DELETE USING (bucket_id = 'assets');
+DROP POLICY IF EXISTS "Allow upload assets" ON storage.objects;
+CREATE POLICY "Allow upload assets"
+  ON storage.objects FOR INSERT
+  WITH CHECK (bucket_id = 'assets');
+
+DROP POLICY IF EXISTS "Allow update assets" ON storage.objects;
+CREATE POLICY "Allow update assets"
+  ON storage.objects FOR UPDATE
+  USING (bucket_id = 'assets');
+
+DROP POLICY IF EXISTS "Allow delete assets" ON storage.objects;
+CREATE POLICY "Allow delete assets"
+  ON storage.objects FOR DELETE
+  USING (bucket_id = 'assets');
 
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
@@ -112,26 +121,54 @@ ALTER TABLE public.leads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
 
--- Public can read reviews
+-- Reviews: public read + admin route write/delete
 DROP POLICY IF EXISTS "Public read reviews" ON public.reviews;
 CREATE POLICY "Public read reviews"
   ON public.reviews FOR SELECT
   USING (true);
 
--- Public can submit leads (INSERT)
+DROP POLICY IF EXISTS "Allow insert reviews" ON public.reviews;
+CREATE POLICY "Allow insert reviews"
+  ON public.reviews FOR INSERT
+  WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow delete reviews" ON public.reviews;
+CREATE POLICY "Allow delete reviews"
+  ON public.reviews FOR DELETE
+  USING (true);
+
+-- Leads: public insert + admin/realtime select & update
 DROP POLICY IF EXISTS "Public insert leads" ON public.leads;
 CREATE POLICY "Public insert leads"
   ON public.leads FOR INSERT
   WITH CHECK (true);
 
--- Allow Realtime subscription on leads for authenticated Admin dashboard
--- Note: Server API routes use SUPABASE_SERVICE_ROLE_KEY for full CRUD.
--- Realtime postgres_changes requires SELECT permission for the anon key if
--- client subscribes directly. To avoid exposing lead PII over REST while keeping
--- Realtime working, we expose a minimal SELECT policy OR handle via service role.
--- Uncomment the policy below so Supabase Realtime broadcasts INSERT/UPDATE events
--- to the /admin client listener:
 DROP POLICY IF EXISTS "Enable realtime select on leads" ON public.leads;
 CREATE POLICY "Enable realtime select on leads"
   ON public.leads FOR SELECT
   USING (true);
+
+DROP POLICY IF EXISTS "Allow update leads" ON public.leads;
+CREATE POLICY "Allow update leads"
+  ON public.leads FOR UPDATE
+  USING (true)
+  WITH CHECK (true);
+
+-- Settings: single-row global config (id = 1)
+-- Note: For production hardening, set SUPABASE_SERVICE_ROLE_KEY in Vercel
+-- and remove the anon SELECT/UPDATE policies on `settings` so admin_pin stays server-only.
+DROP POLICY IF EXISTS "Allow read settings" ON public.settings;
+CREATE POLICY "Allow read settings"
+  ON public.settings FOR SELECT
+  USING (true);
+
+DROP POLICY IF EXISTS "Allow insert settings" ON public.settings;
+CREATE POLICY "Allow insert settings"
+  ON public.settings FOR INSERT
+  WITH CHECK (id = 1);
+
+DROP POLICY IF EXISTS "Allow update settings" ON public.settings;
+CREATE POLICY "Allow update settings"
+  ON public.settings FOR UPDATE
+  USING (id = 1)
+  WITH CHECK (id = 1);
