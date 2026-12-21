@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/auth';
+import { revalidatePublicLanding } from '@/lib/cache';
 import { fetchAdminSettings } from '@/lib/data';
 import { getDemoStore } from '@/lib/demo-store';
 import { normalizeIndianPhone } from '@/lib/lead-classifier';
@@ -119,6 +120,7 @@ export async function PATCH(request: Request) {
     if (!isSupabaseConfigured()) {
       const store = getDemoStore();
       store.settings = { ...store.settings, ...updates };
+      revalidatePublicLanding();
       return NextResponse.json({ settings: store.settings });
     }
 
@@ -137,6 +139,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    revalidatePublicLanding();
     return NextResponse.json({
       settings: { ...data, monthly_target: Number(data.monthly_target ?? 200000) },
     });

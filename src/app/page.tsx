@@ -5,16 +5,12 @@ import { LeadForm } from '@/components/landing/LeadForm';
 import { MarqueeBar } from '@/components/landing/MarqueeBar';
 import { TrustProofGrid } from '@/components/landing/TrustProofGrid';
 import { VideoEmbed } from '@/components/landing/VideoEmbed';
-import { fetchFormQuestions, fetchPublicSettings, fetchReviews } from '@/lib/data';
+import { fetchCachedLandingData } from '@/lib/cache';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export default async function HomePage() {
-  const [settings, reviews, formData] = await Promise.all([
-    fetchPublicSettings(),
-    fetchReviews(),
-    fetchFormQuestions(true),
-  ]);
+  const { settings, reviews, questions } = await fetchCachedLandingData();
 
   const showVideoAbove = settings.youtube_position !== 'below_form';
 
@@ -28,7 +24,7 @@ export default async function HomePage() {
 
         {showVideoAbove && <VideoEmbed youtubeUrl={settings.youtube_video_url} />}
 
-        <LeadForm initialQuestions={formData.questions} />
+        <LeadForm initialQuestions={questions} />
 
         {!showVideoAbove && <VideoEmbed youtubeUrl={settings.youtube_video_url} />}
 

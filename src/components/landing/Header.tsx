@@ -23,6 +23,9 @@ export function BrandLogo({
         <img
           src={logoUrl}
           alt="EV Cyber Academy Logo"
+          loading="eager"
+          decoding="async"
+          fetchPriority="high"
           className={`${dim} rounded-md object-contain bg-white/5 p-0.5`}
         />
       ) : (

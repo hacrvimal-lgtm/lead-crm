@@ -55,6 +55,7 @@ export async function POST(request: Request) {
       .from('assets')
       .upload(filePath, buffer, {
         contentType: file.type,
+        cacheControl: '31536000',
         upsert: false,
       });
 

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/auth';
+import { revalidatePublicLanding } from '@/lib/cache';
 import { fetchFormQuestions } from '@/lib/data';
 import { getDemoStore } from '@/lib/demo-store';
 import { getServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
@@ -110,6 +111,7 @@ export async function POST(request: Request) {
         };
         const store = getDemoStore();
         store.questions = sortQuestions([...store.questions, created]);
+        revalidatePublicLanding();
         return NextResponse.json({ question: created }, { status: 201 });
       }
 
@@ -127,6 +129,7 @@ export async function POST(request: Request) {
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 500 });
       }
+      revalidatePublicLanding();
       return NextResponse.json({ question: data }, { status: 201 });
     }
 
@@ -206,6 +209,7 @@ export async function PATCH(request: Request) {
       if (!isSupabaseConfigured()) {
         const store = getDemoStore();
         store.questions = store.questions.map((q) => ({ ...q, status: 'published' }));
+        revalidatePublicLanding();
         return NextResponse.json({ questions: sortQuestions(store.questions) });
       }
 
@@ -224,6 +228,7 @@ export async function PATCH(request: Request) {
       }
 
       const { questions } = await fetchFormQuestions(false);
+      revalidatePublicLanding();
       return NextResponse.json({ questions });
     }
 
@@ -284,6 +289,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    revalidatePublicLanding();
     return NextResponse.json({ question: data });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to update question';
@@ -306,6 +312,7 @@ export async function DELETE(request: Request) {
     if (!isSupabaseConfigured()) {
       const store = getDemoStore();
       store.questions = store.questions.filter((q) => q.id !== id);
+      revalidatePublicLanding();
       return NextResponse.json({ success: true });
     }
 
@@ -319,6 +326,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    revalidatePublicLanding();
     return NextResponse.json({ success: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to delete question';

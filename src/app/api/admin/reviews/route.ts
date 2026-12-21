@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/auth';
+import { revalidatePublicLanding } from '@/lib/cache';
 import { fetchReviews } from '@/lib/data';
 import { getDemoStore } from '@/lib/demo-store';
 import { getServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
         media_url,
       };
       getDemoStore().reviews.unshift(review);
+      revalidatePublicLanding();
       return NextResponse.json({ review }, { status: 201 });
     }
 
@@ -76,6 +78,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    revalidatePublicLanding();
     return NextResponse.json({ review: data }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to create review';
@@ -98,6 +101,7 @@ export async function DELETE(request: Request) {
     if (!isSupabaseConfigured()) {
       const store = getDemoStore();
       store.reviews = store.reviews.filter((r) => r.id !== id);
+      revalidatePublicLanding();
       return NextResponse.json({ success: true });
     }
 
@@ -124,6 +128,7 @@ export async function DELETE(request: Request) {
       }
     }
 
+    revalidatePublicLanding();
     return NextResponse.json({ success: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to delete review';

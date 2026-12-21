@@ -79,6 +79,8 @@ export function TrustProofGrid({ reviews }: TrustProofGridProps) {
                   <img
                     src={review.media_url}
                     alt={review.title}
+                    loading="lazy"
+                    decoding="async"
                     className="h-64 w-full object-contain p-2"
                   />
                 </div>

@@ -82,6 +82,9 @@ export function FounderHero({ founderImageUrl }: FounderHeroProps) {
                   <img
                     src={founderImageUrl}
                     alt="Vimal — Offensive Security Engineer & Offensive Labs Builder"
+                    loading="eager"
+                    decoding="async"
+                    fetchPriority="high"
                     className="h-full w-full object-cover object-top"
                   />
                 ) : (
