@@ -105,25 +105,25 @@ export function FounderHero({ founderImageUrl }: FounderHeroProps) {
                 />
               </div>
 
-              {/* Dotted Curved Arrow + Floating Glass Stat Badge */}
-              <div className="absolute top-[50%] left-0 z-20 flex items-center gap-1 sm:-left-10">
+              {/* Dotted Curved Arrow pointing directly AT the 50+ Stat Badge */}
+              <div className="absolute top-[50%] left-0 z-20 flex items-center gap-1.5 sm:-left-12">
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 64 42"
-                  className="hidden h-9 w-12 shrink-0 text-white/85 sm:block"
+                  className="h-7 w-9 shrink-0 text-white/90 sm:h-9 sm:w-12"
                   fill="none"
                 >
                   <path
-                    d="M58 14C42 4 22 8 10 28"
+                    d="M6 28C16 8 38 6 56 21"
                     stroke="currentColor"
-                    strokeWidth="2.2"
+                    strokeWidth="2.4"
                     strokeDasharray="4 4"
                     strokeLinecap="round"
                   />
                   <path
-                    d="M8 19L9 29L19 26"
+                    d="M47 21L57 22L53 12"
                     stroke="currentColor"
-                    strokeWidth="2.2"
+                    strokeWidth="2.4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
