@@ -7,13 +7,7 @@ import {
   normalizeIndianPhone,
 } from '@/lib/lead-classifier';
 import { getServerSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
-import {
-  BUDGET_TIERS,
-  LEAD_GOALS,
-  STATUS_ROLES,
-  TIMELINES,
-  type Lead,
-} from '@/lib/types';
+import type { Lead } from '@/lib/types';
 import { buildLeadThankYouWhatsAppUrl } from '@/lib/whatsapp';
 
 export async function POST(request: Request) {
@@ -28,6 +22,14 @@ export async function POST(request: Request) {
     const budget_tier = typeof body.budget_tier === 'string' ? body.budget_tier.trim() : '';
     const timeline = typeof body.timeline === 'string' ? body.timeline.trim() : '';
     const has_laptop = Boolean(body.has_laptop);
+    const custom_answers: Record<string, string> =
+      body.custom_answers && typeof body.custom_answers === 'object'
+        ? Object.fromEntries(
+            Object.entries(body.custom_answers)
+              .filter(([, v]) => v !== undefined && v !== null)
+              .map(([k, v]) => [String(k), String(v).trim()])
+          )
+        : {};
 
     if (!name || name.length < 2) {
       return NextResponse.json({ error: 'Please enter your full name.' }, { status: 400 });
@@ -45,24 +47,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Please enter your city.' }, { status: 400 });
     }
 
-    if (!(STATUS_ROLES as readonly string[]).includes(status_role)) {
+    if (!status_role) {
       return NextResponse.json({ error: 'Please select your current status.' }, { status: 400 });
     }
 
-    if (!(LEAD_GOALS as readonly string[]).includes(goal)) {
+    if (!goal) {
       return NextResponse.json({ error: 'Please select your main goal.' }, { status: 400 });
     }
 
-    if (!(BUDGET_TIERS as readonly string[]).includes(budget_tier)) {
+    if (!budget_tier) {
       return NextResponse.json({ error: 'Please select your budget readiness.' }, { status: 400 });
     }
 
-    if (!(TIMELINES as readonly string[]).includes(timeline)) {
+    if (!timeline) {
       return NextResponse.json({ error: 'Please select your preferred timeline.' }, { status: 400 });
     }
 
     const lead_tag = classifyLead({ budget_tier, timeline, has_laptop });
-    const newLeadPayload = {
+    const basePayload = {
       name,
       phone,
       city,
@@ -84,7 +86,8 @@ export async function POST(request: Request) {
       const demoLead: Lead = {
         id: `demo-${Date.now()}`,
         created_at: new Date().toISOString(),
-        ...newLeadPayload,
+        ...basePayload,
+        custom_answers,
       };
       getDemoStore().leads.unshift(demoLead);
       insertedId = demoLead.id;
@@ -94,15 +97,35 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Database client unavailable.' }, { status: 500 });
       }
 
-      const { data, error } = await supabase
+      const payloadWithCustom =
+        Object.keys(custom_answers).length > 0
+          ? { ...basePayload, custom_answers }
+          : basePayload;
+
+      let { data, error } = await supabase
         .from('leads')
-        .insert(newLeadPayload)
+        .insert(payloadWithCustom)
         .select('id')
         .single();
 
-      if (error) {
+      // Fallback cleanly if older Supabase schema doesn't have custom_answers column yet
+      if (
+        error &&
+        Object.keys(custom_answers).length > 0 &&
+        error.message.toLowerCase().includes('custom_answers')
+      ) {
+        const retry = await supabase
+          .from('leads')
+          .insert(basePayload)
+          .select('id')
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
+
+      if (error || !data) {
         return NextResponse.json(
-          { error: `Could not submit application: ${error.message}` },
+          { error: `Could not submit application: ${error?.message || 'Insert failed'}` },
           { status: 500 }
         );
       }

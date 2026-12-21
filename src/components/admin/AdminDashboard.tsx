@@ -7,6 +7,7 @@ import {
   Bell,
   ExternalLink,
   Kanban,
+  ListChecks,
   LogOut,
   RefreshCw,
   Settings,
@@ -22,17 +23,19 @@ import {
 import { getPublicSupabaseClient } from '@/lib/supabase';
 import {
   DEFAULT_ADMIN_SETTINGS,
+  type FormQuestion,
   type GlobalSettings,
   type Lead,
   type ReviewItem,
 } from '@/lib/types';
+import { FormBuilderTab } from './FormBuilderTab';
 import { OverviewTab } from './OverviewTab';
 import { PinLogin } from './PinLogin';
 import { PipelineTab } from './PipelineTab';
 import { ReviewsTab } from './ReviewsTab';
 import { SettingsTab } from './SettingsTab';
 
-type AdminTab = 'overview' | 'pipeline' | 'reviews' | 'settings';
+type AdminTab = 'overview' | 'pipeline' | 'form_builder' | 'reviews' | 'settings';
 
 interface AdminDashboardProps {
   initialAuthenticated: boolean;
@@ -49,6 +52,8 @@ export function AdminDashboard({
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [leads, setLeads] = useState<Lead[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [questions, setQuestions] = useState<FormQuestion[]>([]);
+  const [questionsTableMissing, setQuestionsTableMissing] = useState(false);
   const [settings, setSettings] = useState<GlobalSettings>(DEFAULT_ADMIN_SETTINGS);
   const [loading, setLoading] = useState(initialAuthenticated);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -70,10 +75,11 @@ export function AdminDashboard({
   const loadAllAdminData = useCallback(async () => {
     setLoading(true);
     try {
-      const [leadsRes, reviewsRes, settingsRes] = await Promise.all([
+      const [leadsRes, reviewsRes, settingsRes, questionsRes] = await Promise.all([
         fetch('/api/admin/leads', { cache: 'no-store' }),
         fetch('/api/admin/reviews', { cache: 'no-store' }),
         fetch('/api/admin/settings', { cache: 'no-store' }),
+        fetch('/api/admin/questions', { cache: 'no-store' }),
       ]);
 
       if (leadsRes.status === 401) {
@@ -81,16 +87,19 @@ export function AdminDashboard({
         return;
       }
 
-      const [leadsData, reviewsData, settingsData] = await Promise.all([
+      const [leadsData, reviewsData, settingsData, questionsData] = await Promise.all([
         leadsRes.json(),
         reviewsRes.json(),
         settingsRes.json(),
+        questionsRes.json(),
       ]);
 
       if (leadsData.leads) setLeads(leadsData.leads);
       setSchemaMissing(Boolean(leadsData.schemaMissing));
       if (reviewsData.reviews) setReviews(reviewsData.reviews);
       if (settingsData.settings) setSettings(settingsData.settings);
+      if (questionsData.questions) setQuestions(questionsData.questions);
+      setQuestionsTableMissing(Boolean(questionsData.tableMissing));
     } finally {
       setLoading(false);
     }
@@ -184,6 +193,7 @@ export function AdminDashboard({
   const navItems: { id: AdminTab; label: string; icon: typeof BarChart3 }[] = [
     { id: 'overview', label: 'Overview & Target', icon: BarChart3 },
     { id: 'pipeline', label: 'Lead Pipeline', icon: Kanban },
+    { id: 'form_builder', label: 'Form Builder', icon: ListChecks },
     { id: 'reviews', label: 'Trust Proof & Reviews', icon: Award },
     { id: 'settings', label: 'Global Settings', icon: Settings },
   ];
@@ -350,6 +360,14 @@ export function AdminDashboard({
                   prev.map((l) => (l.id === updated.id ? updated : l))
                 )
               }
+            />
+          )}
+
+          {activeTab === 'form_builder' && (
+            <FormBuilderTab
+              questions={questions}
+              tableMissing={questionsTableMissing}
+              onQuestionsChanged={setQuestions}
             />
           )}
 

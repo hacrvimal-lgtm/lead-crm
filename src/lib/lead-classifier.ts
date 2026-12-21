@@ -135,3 +135,42 @@ export function formatINR(amount: number): string {
     maximumFractionDigits: 0,
   }).format(amount || 0);
 }
+
+export type LeadDateRange = 'all' | 'this_month' | 'last_month' | 'last_90_days';
+
+export function filterLeadsByDateRange<T extends Pick<Lead, 'created_at'>>(
+  leads: T[],
+  range: LeadDateRange,
+  referenceDate: Date = new Date()
+): T[] {
+  if (range === 'all') return leads;
+
+  const refYear = referenceDate.getUTCFullYear();
+  const refMonth = referenceDate.getUTCMonth();
+
+  if (range === 'this_month') {
+    return leads.filter((lead) => {
+      const d = new Date(lead.created_at);
+      if (Number.isNaN(d.getTime())) return false;
+      return d.getUTCFullYear() === refYear && d.getUTCMonth() === refMonth;
+    });
+  }
+
+  if (range === 'last_month') {
+    const prevMonth = refMonth === 0 ? 11 : refMonth - 1;
+    const prevYear = refMonth === 0 ? refYear - 1 : refYear;
+    return leads.filter((lead) => {
+      const d = new Date(lead.created_at);
+      if (Number.isNaN(d.getTime())) return false;
+      return d.getUTCFullYear() === prevYear && d.getUTCMonth() === prevMonth;
+    });
+  }
+
+  // last_90_days
+  const cutoffMs = referenceDate.getTime() - 90 * 24 * 60 * 60 * 1000;
+  return leads.filter((lead) => {
+    const d = new Date(lead.created_at);
+    if (Number.isNaN(d.getTime())) return false;
+    return d.getTime() >= cutoffMs && d.getTime() <= referenceDate.getTime() + 60_000;
+  });
+}

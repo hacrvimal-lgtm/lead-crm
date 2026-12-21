@@ -54,6 +54,175 @@ export const PIPELINE_STATUSES = [
 
 export type PipelineStatus = (typeof PIPELINE_STATUSES)[number];
 
+export const CORE_FIELD_KEYS = [
+  'name',
+  'phone',
+  'city',
+  'status_role',
+  'goal',
+  'budget_tier',
+  'timeline',
+  'has_laptop',
+] as const;
+
+export type QuestionInputType =
+  | 'text'
+  | 'phone'
+  | 'options'
+  | 'budget_graph'
+  | 'timeline_meter'
+  | 'boolean';
+
+export interface QuestionOption {
+  id: string;
+  label: string;
+  value: string;
+  shortLabel?: string;
+  meterPct?: number;
+}
+
+export interface FormQuestion {
+  id: string;
+  created_at: string;
+  step_number: number;
+  sort_order: number;
+  field_key: string;
+  question_text: string;
+  helper_text: string;
+  input_type: QuestionInputType;
+  options: QuestionOption[];
+  is_required: boolean;
+  status: 'draft' | 'published';
+}
+
+export const DEFAULT_FORM_QUESTIONS: FormQuestion[] = [
+  {
+    id: 'default-q-name',
+    created_at: '2026-01-01T00:00:00.000Z',
+    step_number: 1,
+    sort_order: 1,
+    field_key: 'name',
+    question_text: 'Full Name',
+    helper_text: 'e.g., Karthik Raja',
+    input_type: 'text',
+    options: [],
+    is_required: true,
+    status: 'published',
+  },
+  {
+    id: 'default-q-phone',
+    created_at: '2026-01-01T00:00:00.000Z',
+    step_number: 1,
+    sort_order: 2,
+    field_key: 'phone',
+    question_text: 'WhatsApp / Phone',
+    helper_text: '10-digit mobile number',
+    input_type: 'phone',
+    options: [],
+    is_required: true,
+    status: 'published',
+  },
+  {
+    id: 'default-q-city',
+    created_at: '2026-01-01T00:00:00.000Z',
+    step_number: 1,
+    sort_order: 3,
+    field_key: 'city',
+    question_text: 'City',
+    helper_text: 'e.g., Chennai',
+    input_type: 'text',
+    options: [],
+    is_required: true,
+    status: 'published',
+  },
+  {
+    id: 'default-q-status',
+    created_at: '2026-01-01T00:00:00.000Z',
+    step_number: 1,
+    sort_order: 4,
+    field_key: 'status_role',
+    question_text: 'Current Status',
+    helper_text: '',
+    input_type: 'options',
+    options: STATUS_ROLES.map((r, i) => ({
+      id: `sr-${i + 1}`,
+      label: r,
+      value: r,
+    })),
+    is_required: true,
+    status: 'published',
+  },
+  {
+    id: 'default-q-goal',
+    created_at: '2026-01-01T00:00:00.000Z',
+    step_number: 2,
+    sort_order: 1,
+    field_key: 'goal',
+    question_text: 'What is your main goal?',
+    helper_text: 'Choose the primary outcome you want to achieve.',
+    input_type: 'options',
+    options: LEAD_GOALS.map((g, i) => ({
+      id: `g-${i + 1}`,
+      label: g,
+      value: g,
+    })),
+    is_required: true,
+    status: 'published',
+  },
+  {
+    id: 'default-q-budget',
+    created_at: '2026-01-01T00:00:00.000Z',
+    step_number: 3,
+    sort_order: 1,
+    field_key: 'budget_tier',
+    question_text: 'What is your budget readiness?',
+    helper_text: 'Click any bar on the graph or tap a price tier below.',
+    input_type: 'budget_graph',
+    options: [
+      { id: 'b-1', label: BUDGET_TIERS[0], value: BUDGET_TIERS[0], shortLabel: '₹0', meterPct: 14 },
+      { id: 'b-2', label: BUDGET_TIERS[1], value: BUDGET_TIERS[1], shortLabel: '₹499+', meterPct: 32 },
+      { id: 'b-3', label: BUDGET_TIERS[2], value: BUDGET_TIERS[2], shortLabel: '₹5K+', meterPct: 54 },
+      { id: 'b-4', label: BUDGET_TIERS[3], value: BUDGET_TIERS[3], shortLabel: '₹10K+', meterPct: 78 },
+      { id: 'b-5', label: BUDGET_TIERS[4], value: BUDGET_TIERS[4], shortLabel: '₹50K+', meterPct: 100 },
+    ],
+    is_required: true,
+    status: 'published',
+  },
+  {
+    id: 'default-q-timeline',
+    created_at: '2026-01-01T00:00:00.000Z',
+    step_number: 4,
+    sort_order: 1,
+    field_key: 'timeline',
+    question_text: 'What is your preferred timeline?',
+    helper_text: 'Select how soon you want to get started.',
+    input_type: 'timeline_meter',
+    options: [
+      { id: 't-1', label: TIMELINES[0], value: TIMELINES[0], meterPct: 100 },
+      { id: 't-2', label: TIMELINES[1], value: TIMELINES[1], meterPct: 60 },
+      { id: 't-3', label: TIMELINES[2], value: TIMELINES[2], meterPct: 25 },
+    ],
+    is_required: true,
+    status: 'published',
+  },
+  {
+    id: 'default-q-laptop',
+    created_at: '2026-01-01T00:00:00.000Z',
+    step_number: 5,
+    sort_order: 1,
+    field_key: 'has_laptop',
+    question_text: 'Do you have a laptop available?',
+    helper_text: 'Final step — select Yes or No and submit.',
+    input_type: 'boolean',
+    options: [
+      { id: 'l-1', label: 'Yes', value: 'true' },
+      { id: 'l-2', label: 'No', value: 'false' },
+    ],
+    is_required: true,
+    status: 'published',
+  },
+];
+
 export interface Lead {
   id: string;
   created_at: string;
@@ -70,6 +239,7 @@ export interface Lead {
   paid_amount: number;
   next_followup_date: string | null;
   call_notes: string | null;
+  custom_answers?: Record<string, string>;
 }
 
 export interface GlobalSettings {

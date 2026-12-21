@@ -62,22 +62,22 @@ interface HeaderProps {
 
 export function Header({ brandLogoUrl }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-[#1E2226] bg-[#111315] text-white">
+    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0E1013]/95 text-white shadow-lg backdrop-blur-md">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
         <Link href="/" className="focus:outline-none">
           <BrandLogo logoUrl={brandLogoUrl} darkSurface />
         </Link>
-        <div className="flex items-center gap-2">
-          <span className="hidden items-center gap-1.5 rounded-full border border-[#1E2226] bg-[#1E2226] px-3 py-1 text-xs font-medium text-gray-200 sm:inline-flex">
-            <span className="h-2 w-2 rounded-full bg-[#B91C1C]" />
-            Verified Practical Training
+        <div className="flex items-center gap-2.5">
+          <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-[#1A1D21] px-3 py-1 text-xs font-semibold text-gray-200 sm:inline-flex">
+            <span className="h-2 w-2 rounded-full bg-[#DC2626]" />
+            Practical Training
           </span>
           <button
             type="button"
             onClick={() => {
               window.dispatchEvent(new CustomEvent('ev-open-lead-popup'));
             }}
-            className="rounded-md bg-[#B91C1C] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#991B1B] sm:text-sm"
+            className="rounded-md bg-[#B91C1C] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#DC2626] sm:text-sm"
           >
             Check Eligibility
           </button>

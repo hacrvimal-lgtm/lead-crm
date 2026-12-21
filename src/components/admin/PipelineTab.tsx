@@ -245,6 +245,19 @@ export function PipelineTab({ leads, onLeadUpdated }: PipelineTabProps) {
                           </span>{' '}
                           · {lead.goal}
                         </div>
+                        {lead.custom_answers &&
+                          Object.keys(lead.custom_answers).length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {Object.entries(lead.custom_answers).map(([k, v]) => (
+                                <span
+                                  key={k}
+                                  className="rounded bg-[#F4F5F7] px-1.5 py-0.5 text-[10px] font-medium text-gray-700"
+                                >
+                                  {k.replace(/_/g, ' ')}: {v}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         <div className="mt-1 text-[11px] text-gray-400">
                           {new Date(lead.created_at).toLocaleString('en-IN', {
                             dateStyle: 'medium',

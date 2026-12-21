@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   calculateMonthlyRevenue,
   classifyLead,
+  filterLeadsByDateRange,
   isPaidBudgetTier,
   normalizeIndianPhone,
 } from '../src/lib/lead-classifier';
@@ -168,4 +169,21 @@ test('WhatsApp link builders include +91 country code and encoded text', () => {
 
   const crmUrl = buildAdminFollowUpWhatsAppUrl('9876543210', 'Karthik', '₹5,000 – ₹10,000');
   assert.ok(crmUrl.startsWith('https://wa.me/919876543210?text='));
+});
+
+test('Date-range filter handles this_month, last_month, last_90_days, and all', () => {
+  const ref = new Date('2026-12-21T12:00:00Z');
+  const sample = [
+    { id: '1', created_at: '2026-12-10T10:00:00Z' }, // this month & 90d
+    { id: '2', created_at: '2026-11-15T10:00:00Z' }, // last month & 90d
+    { id: '3', created_at: '2026-10-05T10:00:00Z' }, // 90d only (~77d ago)
+    { id: '4', created_at: '2026-08-01T10:00:00Z' }, // older than 90d
+  ];
+
+  assert.equal(filterLeadsByDateRange(sample, 'this_month', ref).length, 1);
+  assert.equal(filterLeadsByDateRange(sample, 'this_month', ref)[0].id, '1');
+  assert.equal(filterLeadsByDateRange(sample, 'last_month', ref).length, 1);
+  assert.equal(filterLeadsByDateRange(sample, 'last_month', ref)[0].id, '2');
+  assert.equal(filterLeadsByDateRange(sample, 'last_90_days', ref).length, 3);
+  assert.equal(filterLeadsByDateRange(sample, 'all', ref).length, 4);
 });

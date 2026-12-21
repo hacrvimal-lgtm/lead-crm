@@ -1,5 +1,13 @@
-import { Flame, Snowflake, Target, TrendingUp, Users } from 'lucide-react';
-import { calculateMonthlyRevenue, formatINR } from '@/lib/lead-classifier';
+'use client';
+
+import { useMemo, useState } from 'react';
+import { Calendar, Flame, Snowflake, Target, TrendingUp, Users } from 'lucide-react';
+import {
+  calculateMonthlyRevenue,
+  filterLeadsByDateRange,
+  formatINR,
+  type LeadDateRange,
+} from '@/lib/lead-classifier';
 import type { GlobalSettings, Lead } from '@/lib/types';
 
 interface OverviewTabProps {
@@ -7,11 +15,49 @@ interface OverviewTabProps {
   settings: GlobalSettings;
 }
 
+const DATE_RANGE_OPTIONS: { id: LeadDateRange; label: string }[] = [
+  { id: 'this_month', label: 'This Month' },
+  { id: 'last_month', label: 'Last Month' },
+  { id: 'last_90_days', label: 'Last 90 Days' },
+  { id: 'all', label: 'All Time' },
+];
+
 export function OverviewTab({ leads, settings }: OverviewTabProps) {
-  const totalLeads = leads.length;
-  const superHotCount = leads.filter((l) => l.lead_tag === 'SUPER HOT').length;
-  const hotCount = leads.filter((l) => l.lead_tag === 'HOT').length;
-  const coldCount = leads.filter((l) => l.lead_tag === 'COLD').length;
+  const [dateRange, setDateRange] = useState<LeadDateRange>('all');
+
+  const filteredLeads = useMemo(
+    () => filterLeadsByDateRange(leads, dateRange),
+    [leads, dateRange]
+  );
+
+  const totalLeads = filteredLeads.length;
+  const superHotCount = filteredLeads.filter((l) => l.lead_tag === 'SUPER HOT').length;
+  const hotCount = filteredLeads.filter((l) => l.lead_tag === 'HOT').length;
+  const coldCount = filteredLeads.filter((l) => l.lead_tag === 'COLD').length;
+
+  const periodClosedRevenue = useMemo(
+    () =>
+      filteredLeads.reduce(
+        (sum, l) =>
+          l.pipeline_status === 'Closed' ? sum + (Number(l.paid_amount) || 0) : sum,
+        0
+      ),
+    [filteredLeads]
+  );
+
+  // Quick summary counts for all ranges
+  const thisMonthCount = useMemo(
+    () => filterLeadsByDateRange(leads, 'this_month').length,
+    [leads]
+  );
+  const lastMonthCount = useMemo(
+    () => filterLeadsByDateRange(leads, 'last_month').length,
+    [leads]
+  );
+  const last90Count = useMemo(
+    () => filterLeadsByDateRange(leads, 'last_90_days').length,
+    [leads]
+  );
 
   const monthlyRevenue = calculateMonthlyRevenue(leads);
   const target = Number(settings.monthly_target) || 200000;
@@ -23,15 +69,43 @@ export function OverviewTab({ leads, settings }: OverviewTabProps) {
     year: 'numeric',
   }).format(new Date());
 
+  const activeRangeLabel =
+    DATE_RANGE_OPTIONS.find((r) => r.id === dateRange)?.label || 'All Time';
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-bold text-[#111315]">
-          Conversion Overview &amp; Revenue Tracker
-        </h2>
-        <p className="text-xs text-gray-500">
-          Live lead breakdown and monthly closed revenue progress.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-bold text-[#111315]">
+            Conversion Overview &amp; Revenue Tracker
+          </h2>
+          <p className="text-xs text-gray-500">
+            Showing metrics for <strong>{activeRangeLabel}</strong> · Closed revenue in
+            period: <strong>{formatINR(periodClosedRevenue)}</strong>
+          </p>
+        </div>
+
+        {/* Date Range Filter Buttons */}
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-200 bg-white p-1 shadow-xs">
+          <Calendar className="ml-2 h-3.5 w-3.5 text-gray-400" />
+          {DATE_RANGE_OPTIONS.map((opt) => {
+            const active = dateRange === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDateRange(opt.id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-[#B91C1C] text-white'
+                    : 'text-[#111315] hover:bg-[#F4F5F7]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* 4 Simple KPI Cards */}
@@ -39,7 +113,7 @@ export function OverviewTab({ leads, settings }: OverviewTabProps) {
         <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wider text-gray-500 uppercase">
-              Total Leads
+              Total Leads ({activeRangeLabel})
             </span>
             <Users className="h-4 w-4 text-[#111315]" />
           </div>
@@ -75,6 +149,54 @@ export function OverviewTab({ leads, settings }: OverviewTabProps) {
           </div>
           <p className="mt-3 text-3xl font-bold text-[#111315]">{coldCount}</p>
         </div>
+      </div>
+
+      {/* Period Comparison Strip */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => setDateRange('this_month')}
+          className={`rounded-xl border bg-white p-4 text-left transition ${
+            dateRange === 'this_month'
+              ? 'border-[#B91C1C] ring-1 ring-[#B91C1C]'
+              : 'border-gray-200 hover:border-gray-300'
+          }`}
+        >
+          <span className="text-[11px] font-semibold tracking-wider text-gray-500 uppercase">
+            This Month
+          </span>
+          <p className="mt-1 text-2xl font-bold text-[#111315]">{thisMonthCount} Leads</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setDateRange('last_month')}
+          className={`rounded-xl border bg-white p-4 text-left transition ${
+            dateRange === 'last_month'
+              ? 'border-[#B91C1C] ring-1 ring-[#B91C1C]'
+              : 'border-gray-200 hover:border-gray-300'
+          }`}
+        >
+          <span className="text-[11px] font-semibold tracking-wider text-gray-500 uppercase">
+            Last Month
+          </span>
+          <p className="mt-1 text-2xl font-bold text-[#111315]">{lastMonthCount} Leads</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setDateRange('last_90_days')}
+          className={`rounded-xl border bg-white p-4 text-left transition ${
+            dateRange === 'last_90_days'
+              ? 'border-[#B91C1C] ring-1 ring-[#B91C1C]'
+              : 'border-gray-200 hover:border-gray-300'
+          }`}
+        >
+          <span className="text-[11px] font-semibold tracking-wider text-gray-500 uppercase">
+            Last 90 Days
+          </span>
+          <p className="mt-1 text-2xl font-bold text-[#111315]">{last90Count} Leads</p>
+        </button>
       </div>
 
       {/* Monthly Revenue Target Bar */}

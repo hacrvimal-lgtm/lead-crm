@@ -1,19 +1,21 @@
 import { NextResponse } from 'next/server';
-import { fetchPublicSettings, fetchReviews } from '@/lib/data';
+import { fetchFormQuestions, fetchPublicSettings, fetchReviews } from '@/lib/data';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const [settings, reviews] = await Promise.all([
+    const [settings, reviews, formData] = await Promise.all([
       fetchPublicSettings(),
       fetchReviews(),
+      fetchFormQuestions(true),
     ]);
 
     return NextResponse.json({
       settings,
       reviews,
+      questions: formData.questions,
       supabaseConfigured: isSupabaseConfigured(),
     });
   } catch (error) {

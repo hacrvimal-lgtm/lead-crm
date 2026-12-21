@@ -2,10 +2,13 @@ import { getDemoStore } from './demo-store';
 import { getServerSupabaseClient, isSupabaseConfigured } from './supabase';
 import {
   DEFAULT_ADMIN_SETTINGS,
+  DEFAULT_FORM_QUESTIONS,
   DEFAULT_PUBLIC_SETTINGS,
+  type FormQuestion,
   type GlobalSettings,
   type Lead,
   type PublicSettings,
+  type QuestionOption,
   type ReviewItem,
 } from './types';
 
@@ -99,11 +102,8 @@ export async function fetchReviews(): Promise<ReviewItem[]> {
     .order('created_at', { ascending: false });
 
   if (error) {
-    if (isMissingTableError(error.message)) {
-      console.warn('Supabase `reviews` table not found yet; returning empty reviews list.');
-      return [];
-    }
-    throw new Error(`Failed to load reviews: ${error.message}`);
+    console.warn(`Failed to load reviews (${error.message}); returning empty reviews list.`);
+    return [];
   }
 
   return (data ?? []) as ReviewItem[];
@@ -139,4 +139,72 @@ export async function fetchLeads(): Promise<{ leads: Lead[]; schemaMissing: bool
   }));
 
   return { leads, schemaMissing: false };
+}
+
+function normalizeQuestionRow(row: Record<string, unknown>): FormQuestion {
+  return {
+    id: String(row.id),
+    created_at: String(row.created_at ?? new Date().toISOString()),
+    step_number: Number(row.step_number ?? 1),
+    sort_order: Number(row.sort_order ?? 1),
+    field_key: String(row.field_key ?? 'custom'),
+    question_text: String(row.question_text ?? ''),
+    helper_text: String(row.helper_text ?? ''),
+    input_type: (row.input_type as FormQuestion['input_type']) ?? 'text',
+    options: Array.isArray(row.options) ? (row.options as QuestionOption[]) : [],
+    is_required: row.is_required !== false,
+    status: row.status === 'published' ? 'published' : 'draft',
+  };
+}
+
+export async function fetchFormQuestions(
+  publishedOnly = false
+): Promise<{ questions: FormQuestion[]; tableMissing: boolean }> {
+  if (!isSupabaseConfigured()) {
+    const all = [...getDemoStore().questions].sort(
+      (a, b) => a.step_number - b.step_number || a.sort_order - b.sort_order
+    );
+    return {
+      questions: publishedOnly ? all.filter((q) => q.status === 'published') : all,
+      tableMissing: false,
+    };
+  }
+
+  const supabase = getServerSupabaseClient();
+  if (!supabase) {
+    return {
+      questions: DEFAULT_FORM_QUESTIONS,
+      tableMissing: false,
+    };
+  }
+
+  let query = supabase
+    .from('form_questions')
+    .select('*')
+    .order('step_number', { ascending: true })
+    .order('sort_order', { ascending: true });
+
+  if (publishedOnly) {
+    query = query.eq('status', 'published');
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.warn(`Supabase form_questions unavailable (${error.message}); using defaults.`);
+    return {
+      questions: DEFAULT_FORM_QUESTIONS,
+      tableMissing: isMissingTableError(error.message),
+    };
+  }
+
+  const normalized = (data ?? []).map((r) =>
+    normalizeQuestionRow(r as Record<string, unknown>)
+  );
+
+  if (normalized.length === 0 && publishedOnly) {
+    return { questions: DEFAULT_FORM_QUESTIONS, tableMissing: false };
+  }
+
+  return { questions: normalized, tableMissing: false };
 }
