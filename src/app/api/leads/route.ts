@@ -1,5 +1,6 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
-import { fetchPublicSettings } from '@/lib/data';
+import { fetchCachedLandingData } from '@/lib/cache';
 import { getDemoStore } from '@/lib/demo-store';
 import {
   classifyLead,
@@ -63,8 +64,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Please select your preferred timeline.' }, { status: 400 });
     }
 
+    const leadId = crypto.randomUUID();
     const lead_tag = classifyLead({ budget_tier, timeline, has_laptop });
     const basePayload = {
+      id: leadId,
       name,
       phone,
       city,
@@ -80,17 +83,16 @@ export async function POST(request: Request) {
       call_notes: '',
     };
 
-    let insertedId = '';
+    // Start reading cached settings in parallel (0 Supabase calls when cached)
+    const cachedSettingsPromise = fetchCachedLandingData().then((d) => d.settings);
 
     if (!isSupabaseConfigured()) {
       const demoLead: Lead = {
-        id: `demo-${Date.now()}`,
         created_at: new Date().toISOString(),
         ...basePayload,
         custom_answers,
       };
       getDemoStore().leads.unshift(demoLead);
-      insertedId = demoLead.id;
     } else {
       const supabase = getServerSupabaseClient();
       if (!supabase) {
@@ -102,43 +104,33 @@ export async function POST(request: Request) {
           ? { ...basePayload, custom_answers }
           : basePayload;
 
-      let { data, error } = await supabase
-        .from('leads')
-        .insert(payloadWithCustom)
-        .select('id')
-        .single();
+      // Single lightweight insert (no extra RETURNING/select round-trip)
+      let { error } = await supabase.from('leads').insert(payloadWithCustom);
 
-      // Fallback cleanly if older Supabase schema doesn't have custom_answers column yet
       if (
         error &&
         Object.keys(custom_answers).length > 0 &&
         error.message.toLowerCase().includes('custom_answers')
       ) {
-        const retry = await supabase
-          .from('leads')
-          .insert(basePayload)
-          .select('id')
-          .single();
-        data = retry.data;
+        const retry = await supabase.from('leads').insert(basePayload);
         error = retry.error;
       }
 
-      if (error || !data) {
+      if (error) {
         return NextResponse.json(
-          { error: `Could not submit application: ${error?.message || 'Insert failed'}` },
+          { error: `Could not submit application: ${error.message}` },
           { status: 500 }
         );
       }
-      insertedId = data.id;
     }
 
-    const settings = await fetchPublicSettings();
+    const settings = await cachedSettingsPromise;
     const isPaid = isPaidBudgetTier(budget_tier);
 
     return NextResponse.json(
       {
         success: true,
-        leadId: insertedId,
+        leadId,
         isPaid,
         thankYouMessage: isPaid
           ? settings.thankyou_paid_msg
