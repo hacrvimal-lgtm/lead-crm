@@ -105,3 +105,42 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }
+
+export async function DELETE(request: Request) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id')?.trim();
+    if (!id) {
+      return NextResponse.json({ error: 'Lead ID is required.' }, { status: 400 });
+    }
+
+    if (!isSupabaseConfigured()) {
+      const store = getDemoStore();
+      const before = store.leads.length;
+      store.leads = store.leads.filter((l) => l.id !== id);
+      if (store.leads.length === before) {
+        return NextResponse.json({ error: 'Lead not found.' }, { status: 404 });
+      }
+      return NextResponse.json({ success: true });
+    }
+
+    const supabase = getServerSupabaseClient();
+    if (!supabase) {
+      return NextResponse.json({ error: 'Database unavailable.' }, { status: 500 });
+    }
+
+    const { error } = await supabase.from('leads').delete().eq('id', id);
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Failed to delete lead';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

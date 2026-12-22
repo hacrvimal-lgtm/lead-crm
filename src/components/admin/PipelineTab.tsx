@@ -7,6 +7,7 @@ import {
   MessageSquare,
   Phone,
   Search,
+  Trash2,
   X,
 } from 'lucide-react';
 import { formatINR } from '@/lib/lead-classifier';
@@ -23,6 +24,7 @@ import { buildAdminFollowUpWhatsAppUrl, buildTelUrl } from '@/lib/whatsapp';
 interface PipelineTabProps {
   leads: Lead[];
   onLeadUpdated: (updated: Lead) => void;
+  onLeadDeleted: (id: string) => void;
 }
 
 const TAG_BADGE_STYLES: Record<LeadTag, string> = {
@@ -32,12 +34,14 @@ const TAG_BADGE_STYLES: Record<LeadTag, string> = {
   COLD: 'bg-[#F4F5F7] text-gray-600 border border-gray-200',
 };
 
-export function PipelineTab({ leads, onLeadUpdated }: PipelineTabProps) {
+export function PipelineTab({ leads, onLeadUpdated, onLeadDeleted }: PipelineTabProps) {
   const [statusTab, setStatusTab] = useState<'All' | PipelineStatus>('All');
   const [tagFilter, setTagFilter] = useState<'All' | LeadTag>('All');
   const [budgetFilter, setBudgetFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState('');
 
   // Closed Lead Paid Amount Modal state
   const [closingLead, setClosingLead] = useState<Lead | null>(null);
@@ -98,6 +102,29 @@ export function PipelineTab({ leads, onLeadUpdated }: PipelineTabProps) {
     }
   };
 
+  const handleDeleteLead = async (lead: Lead) => {
+    if (!window.confirm(`Delete lead "${lead.name}" (+91 ${lead.phone})? This cannot be undone.`)) {
+      return;
+    }
+    setDeletingId(lead.id);
+    setActionError('');
+    try {
+      const res = await fetch(`/api/admin/leads?id=${encodeURIComponent(lead.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setActionError(data.error || 'Could not delete lead.');
+        return;
+      }
+      onLeadDeleted(lead.id);
+    } catch {
+      setActionError('Network error while deleting lead.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const handleStatusChange = (lead: Lead, nextStatus: PipelineStatus) => {
     if (nextStatus === 'Closed') {
       setClosingLead(lead);
@@ -131,6 +158,15 @@ export function PipelineTab({ leads, onLeadUpdated }: PipelineTabProps) {
           Track stages, call or WhatsApp leads in one click, and log closed revenue.
         </p>
       </div>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-[#B91C1C]"
+        >
+          {actionError}
+        </div>
+      )}
 
       {/* Status Tabs */}
       <div className="flex flex-wrap gap-1.5 border-b border-gray-200 pb-3">
@@ -310,6 +346,15 @@ export function PipelineTab({ leads, onLeadUpdated }: PipelineTabProps) {
                             <MessageSquare className="h-3.5 w-3.5 text-green-400" />
                             WhatsApp
                           </a>
+                          <button
+                            type="button"
+                            disabled={deletingId === lead.id}
+                            onClick={() => handleDeleteLead(lead)}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#B91C1C] transition hover:bg-red-50 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            {deletingId === lead.id ? 'Deleting...' : 'Delete'}
+                          </button>
                         </div>
                       </td>
 

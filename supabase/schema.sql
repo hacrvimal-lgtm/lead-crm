@@ -243,6 +243,11 @@ CREATE POLICY "Allow update leads"
   USING (true)
   WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow delete leads" ON public.leads;
+CREATE POLICY "Allow delete leads"
+  ON public.leads FOR DELETE
+  USING (true);
+
 -- Settings: single-row global config (id = 1)
 -- Note: For production hardening, set SUPABASE_SERVICE_ROLE_KEY in Vercel
 -- and remove the anon SELECT/UPDATE policies on `settings` so admin_pin stays server-only.

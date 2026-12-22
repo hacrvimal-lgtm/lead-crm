@@ -154,6 +154,16 @@ export function AdminDashboard({
           );
         }
       )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'leads' },
+        (payload) => {
+          const deletedId = (payload.old as { id?: string })?.id;
+          if (deletedId) {
+            setLeads((prev) => prev.filter((item) => item.id !== deletedId));
+          }
+        }
+      )
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           setLiveStatus('connected');
@@ -359,6 +369,9 @@ export function AdminDashboard({
                 setLeads((prev) =>
                   prev.map((l) => (l.id === updated.id ? updated : l))
                 )
+              }
+              onLeadDeleted={(id) =>
+                setLeads((prev) => prev.filter((l) => l.id !== id))
               }
             />
           )}
